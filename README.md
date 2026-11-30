@@ -9,7 +9,7 @@
 |------|----------|----------|
 | 1 | Huỳnh Văn Lân | Data Audit, EDA, Tiền xử lý dữ liệu, PCA, API dữ liệu, API PCA, README |
 | 2 | Phạm Lương Minh Tiến | Decision Tree, Thực nghiệm, API huấn luyện, API dự đoán |
-| 3 | Đoàn Dương ... | Baseline Model, Visualization, Frontend Web, Testing |
+| 3 | Đoàn Dương Gia | Baseline Model, Visualization, Frontend Web, Testing |
 
 ---
 
@@ -152,20 +152,27 @@ data/tien_xu_ly.py
 
 Các bước:
 
+Các bước:
+
 1. Đọc dữ liệu.
-2. Thay dấu ? bằng NaN.
-3. Chuyển về kiểu số.
+2. Thay dấu `?` bằng `NaN`.
+3. Chuyển dữ liệu sang kiểu số.
 4. Điền giá trị thiếu bằng Median.
-5. Tách X và y.
-6. Chia Train/Test.
-7. Chuẩn hóa bằng StandardScaler.
+5. One-Hot Encoding các thuộc tính phân loại:
+   - cp
+   - restecg
+   - slope
+   - thal
+6. Tách X và y.
+7. Chia Train/Test.
+8. Chuẩn hóa bằng StandardScaler.
 
 Kết quả:
 
 ```text
-X_train: (242,13)
+X_train: (242,22)
 
-X_test: (61,13)
+X_test: (61,22)
 
 y_train: (242,)
 
@@ -256,15 +263,23 @@ Kết luận:
 ```text
 Số Component đầu tiên đạt trên 95%
 
-k = 12
-```
+Kết luận:
+
+Best k = 16
 
 Tỉ lệ phương sai giữ lại:
 
-```text
-97.45%
-```
+96.61%
+Sau khi thực hiện One-Hot Encoding cho các thuộc tính phân loại,
+số chiều dữ liệu tăng từ 13 lên 22.
 
+PCA được sử dụng để giảm chiều dữ liệu trước khi huấn luyện
+Decision Tree.
+
+Số thành phần chính đầu tiên đạt trên 95% phương sai là:
+
+- k = 16
+- Variance giữ lại = 96.61%
 Biểu đồ kết quả:
 
 ```text
@@ -286,17 +301,20 @@ Thuật toán PCA được hiện thực bằng NumPy và SVD cho kết quả t�
 --- 
 ```md # FastAPI Backend Swagger UI: ```text http://127.0.0.1:8000/docs
 ---
+```
 Cac API hien co
 ```
-GET /du-lieu/thong-ke
-
-GET /du-lieu/thong-ke-sau-xu-ly
-
-GET /du-lieu/phan-bo-benh
-
-GET /pca/best-k
-
-GET /pca/k/{k}
+## API Dữ Liệu
+GET /du-lieu/thong-ke 
+GET /du-lieu/thong-ke-sau-xu-ly 
+GET /du-lieu/phan-bo-benh 
+## API PCA 
+GET /pca/best-k G
+ET /pca/k/{k} 
+## API Huấn Luyện
+ GET /train/train 
+ ## API Dự Đoán 
+ POST /predict/predict
 ```
 ---
 Hinh Anh PCA:
@@ -340,6 +358,34 @@ Phạm Lương Minh Tiến
 ```
 
 ---
+# Kết Quả Thực Nghiệm
+
+## So Sánh Các Mô Hình
+
+| Mô hình | Accuracy | F1 Score |
+|----------|----------|----------|
+| PCA + Decision Tree | 59.02% | 59.51% |
+| Logistic Regression | 57.38% | 55.27% |
+| Decision Tree tự viết | 50.82% | 48.56% |
+| Decision Tree sklearn | 49.18% | 47.23% |
+## Nhận Xét
+
+- Logistic Regression đạt kết quả cao nhất trên bộ dữ liệu Heart Disease.
+- Decision Tree tự viết hoạt động tốt và cho kết quả cạnh tranh với thư viện Scikit-Learn.
+- Sau khi áp dụng One-Hot Encoding cho các thuộc tính phân loại,
+- mô hình PCA + Decision Tree đạt hiệu quả cao nhất.
+- Kết quả cho thấy PCA giúp giảm chiều dữ liệu và cải thiện
+hiệu năng của Decision Tree trên bộ dữ liệu Heart Disease.
+- Việc giảm chiều bằng PCA làm giảm nhẹ Accuracy và F1 Score.
+
+---
+
+# Cross Validation
+
+Thực thi:
+
+```bash
+python -m experiments.cross_validation
 
 # Baseline Model
 
@@ -458,16 +504,23 @@ git commit -m "docs: update readme"
 
 ---
 
+
 # Tiến Độ Hiện Tại
 
 - [x] Data Audit
 - [x] EDA
 - [x] Data Preprocessing
+- [x] One-Hot Encoding
 - [x] PCA bằng NumPy
 - [x] PCA Experiment
-- [ ] Decision Tree
-- [ ] Baseline Model
-- [ ] So sánh mô hình
-- [ ] FastAPI
-- [ ] Web Interface
+- [x] Decision Tree bằng NumPy
+- [x] Baseline Models
+- [x] Compare Model
+- [x] Cross Validation
+- [x] FastAPI Backend
+- [x] API Dữ Liệu
+- [x] API PCA
+- [x] API Huấn Luyện
+- [x] API Dự Đoán
+- [ ] Frontend Web
 - [ ] Báo cáo cuối kỳ

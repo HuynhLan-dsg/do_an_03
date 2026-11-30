@@ -9,3 +9,307 @@ Nhiem vu:
 - Build Tree
 - Predict
 """
+import numpy as np
+
+
+class Node:
+
+    def __init__(
+        self,
+        feature=None,
+        threshold=None,
+        left=None,
+        right=None,
+        value=None
+    ):
+
+        self.feature = feature
+        self.threshold = threshold
+
+        self.left = left
+        self.right = right
+
+        self.value = value
+
+class DecisionTree:
+
+    def __init__(
+        self,
+        max_depth=5,
+        min_samples_split=2
+    ):
+
+        self.max_depth = max_depth
+
+        self.min_samples_split = min_samples_split
+
+        self.root = None
+    def gini(self, y):
+
+        classes = np.unique(y)
+
+        impurity = 1
+
+        for c in classes:
+
+            p = np.sum(y == c) / len(y)
+
+            impurity -= p ** 2
+
+        return impurity
+    def split(
+        self,
+        X_column,
+        threshold
+    ):
+
+        left_idx = np.where(
+            X_column <= threshold
+        )[0]
+
+        right_idx = np.where(
+            X_column > threshold
+        )[0]
+
+        return (
+            left_idx,
+            right_idx
+        )
+    def weighted_gini(
+        self,
+        y,
+        left_idx,
+        right_idx
+    ):
+
+        n = len(y)
+
+        n_left = len(left_idx)
+
+        n_right = len(right_idx)
+
+        if n_left == 0 or n_right == 0:
+            return float("inf")
+
+        gini_left = self.gini(
+            y[left_idx]
+        )
+
+        gini_right = self.gini(
+            y[right_idx]
+        )
+
+        return (
+
+            (n_left / n) * gini_left
+
+            +
+
+            (n_right / n) * gini_right
+
+        )
+    def best_split(
+        self,
+        X,
+        y
+    ):
+
+        best_gini = float("inf")
+
+        best_feature = None
+
+        best_threshold = None
+
+        n_features = X.shape[1]
+
+        for feature in range(n_features):
+
+            X_column = X[:, feature]
+
+            thresholds = np.unique(X_column)
+
+            for threshold in thresholds:
+
+                left_idx, right_idx = (
+                    self.split(
+                        X_column,
+                        threshold
+                    )
+                )
+
+                gini = self.weighted_gini(
+                    y,
+                    left_idx,
+                    right_idx
+                )
+
+                if gini < best_gini:
+
+                    best_gini = gini
+
+                    best_feature = feature
+
+                    best_threshold = threshold
+
+        return (
+            best_feature,
+            best_threshold
+        )
+    def most_common_label(
+        self,
+        y
+    ):
+
+        values, counts = np.unique(
+            y,
+            return_counts=True
+        )
+
+        return values[
+            np.argmax(counts)
+        ]
+    #hàm build tree
+    def build_tree(
+        self,
+        X,
+        y,
+        depth=0
+    ):
+        #điều kiện dừng
+        num_samples = len(y)
+
+        num_classes = len(
+            np.unique(y)
+        )
+        if (
+            depth >= self.max_depth
+            or num_classes == 1
+            or num_samples < self.min_samples_split
+        ):
+            return Node(
+                value=self.most_common_label(y)
+            )
+        #tim điểm chia tốt nhất
+        feature, threshold = self.best_split(
+            X,
+            y
+        )
+
+        #tách dữ liệu
+        left_idx, right_idx = (
+            self.split(
+                X[:, feature],
+                threshold
+            )
+        )
+        if len(left_idx) == 0 or len(right_idx) == 0:
+            return Node(
+                value=self.most_common_label(y)
+            )
+
+        #gọi đệ quy
+        left_child = self.build_tree(
+            X[left_idx],
+            y[left_idx],
+            depth + 1
+        )
+        right_child = self.build_tree(
+            X[right_idx],
+            y[right_idx],
+            depth + 1
+        )
+
+        return Node(
+            feature=feature,
+            threshold=threshold,
+            left=left_child,
+            right=right_child
+        )
+
+    def fit(
+        self,
+        X,
+        y
+    ):
+
+        self.root = self.build_tree(
+            X,
+            y
+        )
+    def traverse_tree(
+        self,
+        x,
+        node
+    ):
+
+        if node.value is not None:
+
+            return node.value
+
+        if x[node.feature] <= node.threshold:
+
+            return self.traverse_tree(
+                x,
+                node.left
+            )
+
+        return self.traverse_tree(
+            x,
+            node.right
+        )
+    def predict(
+        self,
+        X
+    ):
+
+        predictions = [
+
+            self.traverse_tree(
+                x,
+                self.root
+            )
+
+            for x in X
+
+        ]
+
+        return np.array(
+            predictions
+        )
+    def extract_rules(
+        self,
+        node=None,
+        conditions=""
+    ):
+
+        if node is None:
+            node = self.root
+
+        # Node lá
+        if node.value is not None:
+
+            print(
+                f"NEU {conditions} "
+                f"THI prediction = {node.value}"
+            )
+
+            return
+
+        feature = node.feature
+
+        threshold = round(
+            node.threshold,
+            4
+        )
+
+        self.extract_rules(
+            node.left,
+            conditions +
+            f"X[{feature}] <= {threshold} VA "
+        )
+
+        self.extract_rules(
+            node.right,
+            conditions +
+            f"X[{feature}] > {threshold} VA "
+        )
