@@ -67,7 +67,7 @@ cm_tree = confusion_matrix(
 # ==========================
 
 pca = PCA(
-    n_components=12
+    n_components=16
 )
 
 X_train_pca = pca.fit_transform(

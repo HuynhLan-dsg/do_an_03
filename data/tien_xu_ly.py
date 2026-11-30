@@ -60,7 +60,16 @@ def load_processed_data():
         df[col] = df[col].fillna(
             df[col].median()
         )
-
+    df = pd.get_dummies(
+        df,
+        columns=[
+            "cp",
+            "restecg",
+            "slope",
+            "thal"
+        ],
+        dtype=int
+    )
     return df
 
 
@@ -179,3 +188,7 @@ if __name__ == "__main__":
     )
 
     save_processed_data()
+df = load_processed_data()
+
+print(df.columns)
+print(df.shape)
