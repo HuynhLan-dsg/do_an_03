@@ -1,0 +1,5 @@
+Model,Accuracy,F1 Score
+Decision Tree,0.5738,0.5646
+PCA + Decision Tree,0.5246,0.5339
+Decision Tree sklearn,0.541,0.528
+Logistic Regression,0.6066,0.5821

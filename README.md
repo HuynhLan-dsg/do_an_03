@@ -9,7 +9,7 @@
 |------|----------|----------|
 | 1 | Huỳnh Văn Lân | Data Audit, EDA, Tiền xử lý dữ liệu, PCA, API dữ liệu, API PCA, README |
 | 2 | Phạm Lương Minh Tiến | Decision Tree, Thực nghiệm, API huấn luyện, API dự đoán |
-| 3 | Đoàn Dương ... | Baseline Model, Visualization, Frontend Web, Testing |
+| 3 | Đoàn Dương Gia | Baseline Model, Visualization, Frontend Web, Testing |
 
 ---
 
@@ -340,6 +340,32 @@ Phạm Lương Minh Tiến
 ```
 
 ---
+# Kết Quả Thực Nghiệm
+
+## So Sánh Các Mô Hình
+
+| Mô hình | Accuracy | F1 Score |
+|----------|----------|----------|
+| Logistic Regression | 60.66% | 58.21% |
+| Decision Tree tự viết | 57.38% | 56.46% |
+| Decision Tree sklearn | 54.10% | 52.80% |
+| PCA + Decision Tree | 52.46% | 53.39% |
+
+## Nhận Xét
+
+- Logistic Regression đạt kết quả cao nhất trên bộ dữ liệu Heart Disease.
+- Decision Tree tự viết hoạt động tốt và cho kết quả cạnh tranh với thư viện Scikit-Learn.
+- PCA giữ lại 97.45% phương sai nhưng không cải thiện hiệu quả của Decision Tree.
+- Việc giảm chiều bằng PCA làm giảm nhẹ Accuracy và F1 Score.
+
+---
+
+# Cross Validation
+
+Thực thi:
+
+```bash
+python -m experiments.cross_validation
 
 # Baseline Model
 
