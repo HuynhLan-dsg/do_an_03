@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DA03 - Trái Tim Kể Chuyện</title>
+  <link rel="stylesheet" href="/statics/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Trái Tim Kể Chuyện</h1>
+    <p>PCA có giúp Decision Tree chẩn đoán bệnh tim tốt hơn không?</p>
+    <nav id="dieu-huong" aria-label="Các màn hình">
+      <a href="#man-hinh-1">1. Tổng quan</a>
+      <a href="#man-hinh-2">2. Thử mô hình</a>
+      <a href="#man-hinh-3">3. Huấn luyện</a>
+      <a href="#man-hinh-4">4. Giảm chiều</a>
+      <a href="#man-hinh-5">5. So sánh</a>
+      <a href="#man-hinh-6">6. Hai cây</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="man-hinh-1" class="man-hinh">
+      <h2>Tổng quan bài toán và dữ liệu</h2>
+      <div class="the">
+        <h3>Bài toán</h3>
+        <p>Dự đoán bệnh tim từ 13 chỉ số khám (tuổi, huyết áp, cholesterol, loại đau ngực...) trên bộ dữ liệu
+           <strong>UCI Heart Disease (Cleveland)</strong>. Nhãn <code>num</code> có 5 mức: 0 là không bệnh, 1 đến 4 là bệnh tim tăng dần.</p>
+        <h3>Câu hỏi nghiên cứu</h3>
+        <p>Giảm chiều bằng PCA (tự viết bằng NumPy và SVD) trước khi huấn luyện cây quyết định
+           <strong>có cải thiện hay làm giảm</strong> độ chính xác, và đổi lại ta mất bao nhiêu khả năng giải thích?</p>
+      </div>
+
+      <div class="the">
+        <h3>Kiểm kê dữ liệu</h3>
+        <div id="kiem-ke" class="trang-thai-vung" aria-live="polite"></div>
+      </div>
+
+      <div class="the">
+        <h3>Phân bố các mức bệnh</h3>
+        <div id="phan-bo" class="trang-thai-vung" aria-live="polite"></div>
+      </div>
+
+      <div class="the">
+        <h3>Quy trình xử lý</h3>
+        <ol class="quy-trinh">
+          <li>Đọc dữ liệu, đổi <code>?</code> thành ô khuyết</li>
+          <li>Điền ô khuyết (median)</li>
+          <li>One-hot 4 cột phân loại</li>
+          <li>Chia train/test, chuẩn hóa</li>
+          <li>PCA tự viết (SVD), chọn k</li>
+          <li>Cây quyết định, so với baseline</li>
+        </ol>
+      </div>
+
+      <div class="the">
+        <h3>Mẫu dữ liệu thật (mỗi mức bệnh một mẫu)</h3>
+        <div id="mau" class="trang-thai-vung" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="man-hinh-2" class="man-hinh"><h2>Thử mô hình trực tiếp</h2>
+      <p class="chua-lam">Đang xây dựng: chọn mẫu hoặc nhập giá trị, chọn mô hình (baseline, tự viết, sklearn, sau PCA), xem dự đoán và xác suất từng lớp.</p></section>
+    <section id="man-hinh-3" class="man-hinh"><h2>Huấn luyện và đánh giá</h2>
+      <p class="chua-lam">Đang xây dựng: form siêu tham số, thanh tiến độ, nút dừng, ma trận nhầm lẫn.</p></section>
+    <section id="man-hinh-4" class="man-hinh"><h2>Phân tích giảm chiều</h2>
+      <p class="chua-lam">Đang xây dựng: thanh trượt k, biểu đồ phân tán 2D, phương sai tích lũy, đường hiệu năng theo k.</p></section>
+    <section id="man-hinh-5" class="man-hinh">
+      <h2>So sánh và kết quả</h2>
+      <div class="the">
+        <div class="dieu-khien">
+          <label>Bài toán:
+            <select id="chon-bai">
+              <option value="nhi_phan">Nhị phân (có bệnh / không bệnh)</option>
+              <option value="5_muc">5 mức bệnh (0 đến 4)</option>
+            </select>
+          </label>
+          <button id="tai-csv" type="button">Tải kết quả (CSV)</button>
+        </div>
+        <p class="ghi-chu">Số liệu đọc từ thư mục <code>results/</code> đã tính sẵn (kiểm định chéo 5 phần lặp 10 lần). Bấm tiêu đề cột để sắp xếp.</p>
+        <div id="so-sanh" class="trang-thai-vung" aria-live="polite"></div>
+      </div>
+    </section>
+    <section id="man-hinh-6" class="man-hinh"><h2>Hai cây quyết định cạnh nhau</h2>
+      <p class="chua-lam">Đang xây dựng: cây trên đặc trưng gốc và cây trên thành phần chính, vẽ bằng canvas.</p></section>
+  </main>
+
+  <footer>Nhóm DA03 · Học máy 15DHTH07 · chạy hoàn toàn trên máy, không cần internet</footer>
+  <script src="/statics/js/app.js"></script>
+</body>
+</html>
