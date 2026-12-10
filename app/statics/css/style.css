@@ -1,0 +1,47 @@
+:root {
+  --nen: #f4f6f8; --the: #ffffff; --chu: #1a1f24; --chu-phu: #4a5560;
+  --nhan: #0b5cad; --vien: #c8d0d8; --loi: #9b1c1c; --loi-nen: #fdecec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--nen); color: var(--chu); line-height: 1.55; }
+header { background: var(--the); border-bottom: 1px solid var(--vien); padding: 16px 24px 0; }
+header h1 { margin: 0; font-size: 1.5rem; }
+header p { margin: 4px 0 12px; color: var(--chu-phu); }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+nav a { padding: 10px 14px; text-decoration: none; color: var(--chu); border-bottom: 3px solid transparent; }
+nav a[aria-current="page"] { color: var(--nhan); border-bottom-color: var(--nhan); font-weight: 700; }
+nav a:hover { background: var(--nen); }
+main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.man-hinh { display: none; }
+.man-hinh.hien { display: block; }
+h2 { margin-top: 0; }
+.the { background: var(--the); border: 1px solid var(--vien); border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
+.the h3 { margin-top: 0; }
+code { background: var(--nen); padding: 1px 5px; border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; }
+.cuon { overflow-x: auto; }
+th, td { border: 1px solid var(--vien); padding: 6px 10px; text-align: left; white-space: nowrap; }
+th { background: var(--nen); }
+td.thieu { color: var(--loi); font-weight: 700; }
+.luoi-so { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.o-so { border: 1px solid var(--vien); border-radius: 6px; padding: 10px 14px; }
+.o-so .so { font-size: 1.8rem; font-weight: 700; color: var(--nhan); }
+.o-so .ten { color: var(--chu-phu); font-size: 0.9rem; }
+.quy-trinh { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; counter-reset: b; }
+.quy-trinh li { counter-increment: b; flex: 1 1 150px; border: 1px solid var(--nhan); border-radius: 6px; padding: 8px 10px; }
+.quy-trinh li::before { content: "Bước " counter(b); display: block; font-weight: 700; color: var(--nhan); }
+.dang-tai { color: var(--chu-phu); }
+.loi { background: var(--loi-nen); border: 1px solid var(--loi); color: var(--loi); border-radius: 6px; padding: 10px 14px; }
+.loi button { margin-left: 10px; }
+.chua-lam { color: var(--chu-phu); border: 2px dashed var(--vien); border-radius: 8px; padding: 24px; }
+svg text { fill: var(--chu); font-family: inherit; }
+footer { text-align: center; color: var(--chu-phu); padding: 24px; font-size: 0.9rem; }
+@media (max-width: 768px) { main { padding: 12px; } header { padding: 12px 12px 0; } }
+
+.dieu-khien { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+select, button { font: inherit; padding: 6px 12px; border: 1px solid var(--nhan); border-radius: 6px; background: var(--the); color: var(--chu); }
+button { cursor: pointer; }
+button:hover { background: var(--nen); }
+th button.sx { border: 0; background: none; padding: 0; font-weight: 700; }
+.ghi-chu { color: var(--chu-phu); font-size: 0.92rem; }
+.khoi { margin-top: 20px; }
