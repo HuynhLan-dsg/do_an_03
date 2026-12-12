@@ -1,526 +1,277 @@
 # DA03 - Trái Tim Kể Chuyện
-## Học Máy Chẩn Đoán Bệnh Tim Bằng PCA Và Decision Tree
 
----
+## Học máy hỗ trợ phân loại bệnh tim bằng PCA và Decision Tree
 
-# Thành Viên Nhóm
+> Đồ án học máy sử dụng bộ dữ liệu UCI Heart Disease (Cleveland), PCA tự hiện thực bằng NumPy/SVD và Decision Tree tự viết. **Chỉ phục vụ học tập, không phải công cụ chẩn đoán y khoa.**
 
-| STT | Họ tên | Nhiệm vụ |
-|------|----------|----------|
-| 1 | Huỳnh Văn Lân | Data Audit, EDA, Tiền xử lý dữ liệu, PCA, API dữ liệu, API PCA, README |
-| 2 | Phạm Lương Minh Tiến | Decision Tree, Thực nghiệm, API huấn luyện, API dự đoán |
-| 3 | Đoàn Dương Gia | Baseline Model, Visualization, Frontend Web, Testing |
+## 1. Thành viên nhóm
 
----
+| STT | Thành viên | Phân công |
+|---|---|---|
+| 1 | Huỳnh Văn Lân | Data Audit, EDA, tiền xử lý, PCA, API dữ liệu/PCA, README |
+| 2 | Phạm Lương Minh Tiến | Decision Tree, thực nghiệm, API huấn luyện/dự đoán |
+| 3 | Đoàn Dương Gia | Baseline, trực quan hóa, frontend, kiểm thử |
 
-# Mục Tiêu Đề Tài
+## 2. Mục tiêu
 
-Xây dựng hệ thống hỗ trợ chẩn đoán bệnh tim sử dụng:
+- Tự hiện thực PCA bằng NumPy/SVD và Decision Tree theo Gini Index.
+- Khảo sát tác động của PCA đến hiệu quả phân loại của Decision Tree.
+- Đối chiếu với các baseline scikit-learn.
+- Xây dựng ứng dụng FastAPI với 6 màn hình tương tác.
 
-- Principal Component Analysis (PCA)
-- Decision Tree
+## 3. Dữ liệu
 
-Mục tiêu nghiên cứu:
+- Nguồn: [UCI Heart Disease](https://archive.ics.uci.edu/dataset/45/heart+disease).
+- File: `data/raw/processed.cleveland.data`.
+- 303 bản ghi, 13 thuộc tính đầu vào và nhãn `num`; dữ liệu gốc có 6 ô khuyết theo kiểm kê của nhóm.
+- Nhãn `0`: không có bệnh theo dữ liệu; nhãn `1`–`4`: có bệnh theo nhãn dữ liệu. **Không diễn giải 1–4 thành các giai đoạn lâm sàng được công nhận.**
+- Bài toán chính: phân loại 5 nhãn; baseline còn đánh giá bài toán nhị phân (`num > 0`).
 
-Đánh giá tác động của PCA đến hiệu quả phân loại của Decision Tree trên bộ dữ liệu Heart Disease.
+### Các thuộc tính đầu vào
 
----
+`age`, `sex`, `cp`, `trestbps`, `chol`, `fbs`, `restecg`, `thalach`, `exang`, `oldpeak`, `slope`, `ca`, `thal`.
 
-# Bộ Dữ Liệu
+Các biến hạng mục `cp`, `restecg`, `slope`, `thal` được One-Hot Encoding để không coi mã hạng mục là số liên tục. Dữ liệu của nhóm sau mã hóa có 22 đặc trưng đầu vào (23 cột nếu tính cả `num`).
 
-Nguồn:
-
-UCI Heart Disease Dataset
-
-File sử dụng:
-
-```text
-data/raw/processed.cleveland.data
-```
-
-Thông tin:
-
-- 303 mẫu
-- 13 thuộc tính đầu vào
-- 1 nhãn dự đoán (num)
-- 6 giá trị thiếu
-
-Các mức nhãn:
-
-| Giá trị | Ý nghĩa |
-|----------|----------|
-| 0 | Không mắc bệnh tim |
-| 1 | Bệnh tim mức 1 |
-| 2 | Bệnh tim mức 2 |
-| 3 | Bệnh tim mức 3 |
-| 4 | Bệnh tim mức 4 |
-
----
-
-# Cấu Trúc Dự Án
+## 4. Cấu trúc dự án (các tệp chính)
 
 ```text
-do_an_DA03/
-│
+do_an_03/
 ├── analysis/
 │   ├── 01_eda.ipynb
 │   └── ve_hinh.py
-│
 ├── app/
 │   ├── main.py
-│   │
 │   ├── api/
 │   │   ├── du_lieu.py
 │   │   ├── giam_chieu.py
+│   │   ├── du_doan.py
 │   │   ├── huan_luyen.py
-│   │   └── du_doan.py
-│   │
-│   ├── templates/
-│   │
+│   │   └── cay_quyet_dinh.py
+│   ├── templates/index.html
 │   └── statics/
-│       ├── css/
-│       ├── js/
-│       └── images/
-│
+│       ├── css/style.css
+│       └── js/app.js
 ├── data/
-│   ├── raw/
-│   │   └── processed.cleveland.data
+│   ├── raw/processed.cleveland.data
 │   ├── nap.py
 │   └── tien_xu_ly.py
-│
-├── experiments/
-│   ├── pca_experiment.py
-│   ├── decision_tree_experiment.py
-│   └── compare_model.py
-│
 ├── models/
 │   ├── giam_chieu.py
 │   ├── decision_tree.py
 │   └── baseline.py
-│
-├── results/
-│   └── pca_cumulative_variance.png
-│
+├── experiments/
+│   ├── pca_experiment.py
+│   ├── decision_tree_experiment.py
+│   ├── compare_model.py
+│   ├── cross_validation.py
+│   └── baseline_experiment.py
 ├── tests/
 │   ├── test_pca.py
 │   ├── test_pca_khop_sklearn.py
 │   └── test_decision_tree.py
-│
+├── results/
 ├── requirements.txt
 └── README.md
 ```
 
----
+> Một số nhánh có thêm `tune_decision_tree.py`, `tune_pca_decision_tree.py`, `extract_rules.py` và CSV kết quả. Kiểm tra `git status` để biết các tệp nào còn trong phiên bản hiện tại sau rollback.
 
-# Cài Đặt Môi Trường
-
-## 1. Clone Repository
-
-```bash
-git clone <repository_url>
-```
-
-## 2. Tạo Virtual Environment
-
-```bash
-python -m venv .venv
-```
-
-## 3. Kích Hoạt
-
-PowerShell:
+## 5. Cài đặt và chạy
 
 ```powershell
+git clone https://github.com/HuynhLan-dsg/do_an_03
+cd do_an_03
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
 ```
 
-## 4. Cài Thư Viện
+- Giao diện: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- Swagger: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- Dừng server: `Ctrl + C`.
 
-```bash
-pip install -r requirements.txt
-```
+## 6. Tiền xử lý
 
----
+Trong `data/tien_xu_ly.py`:
 
-# Tiền Xử Lý Dữ Liệu
+1. Đọc dữ liệu Cleveland, chuyển `?` thành `NaN`, chuyển các cột sang số.
+2. Xử lý ô khuyết.
+3. One-Hot Encoding `cp`, `restecg`, `slope`, `thal`.
+4. Tách `X`, `y`; chia Train/Test 80/20 có phân tầng.
+5. Chuẩn hóa bằng `StandardScaler`.
 
-File:
+Kích thước đã ghi nhận: `X_train=(242,22)`, `X_test=(61,22)`, `y_train=(242,)`, `y_test=(61,)`.
 
-```text
-data/tien_xu_ly.py
-```
+**Giới hạn phương pháp:** Nếu phiên bản hiện tại điền Median trên toàn bộ dữ liệu trước khi chia Train/Test, vẫn có nguy cơ data leakage. Không khẳng định đã loại bỏ rò rỉ nếu nhóm đã rollback phần sửa này. Với báo cáo đánh giá nghiêm ngặt, các bước học thống kê (imputer, encoder, scaler, PCA) phải được fit trên Train hoặc Train của từng fold.
 
-Các bước:
+## 7. PCA tự hiện thực
 
-Các bước:
+- File: `models/giam_chieu.py`.
+- Dùng `numpy.linalg.svd()` để tìm các thành phần chính, tính explained variance ratio và cumulative variance.
+- Kiểm thử đối chiếu scikit-learn: `python -m tests.test_pca_khop_sklearn`.
 
-1. Đọc dữ liệu.
-2. Thay dấu `?` bằng `NaN`.
-3. Chuyển dữ liệu sang kiểu số.
-4. Điền giá trị thiếu bằng Median.
-5. One-Hot Encoding các thuộc tính phân loại:
-   - cp
-   - restecg
-   - slope
-   - thal
-6. Tách X và y.
-7. Chia Train/Test.
-8. Chuẩn hóa bằng StandardScaler.
+### Thí nghiệm sau One-Hot Encoding
 
-Kết quả:
-
-```text
-X_train: (242,22)
-
-X_test: (61,22)
-
-y_train: (242,)
-
-y_test: (61,)
-```
-
----
-
-# PCA Tự Hiện Thực
-
-File:
-
-```text
-models/giam_chieu.py
-```
-
-Không sử dụng:
-
-```python
-from sklearn.decomposition import PCA
-```
-
-Thuật toán được hiện thực bằng:
-
-```python
-numpy.linalg.svd()
-```
-
-Các bước:
-
-1. Tính Mean.
-2. Center dữ liệu.
-3. Thực hiện SVD.
-4. Chọn k Principal Components.
-5. Chiếu dữ liệu lên không gian mới.
-6. Tính Explained Variance Ratio.
-7. Tính Cumulative Variance.
-
----
-
-# Kiểm Thử PCA
-
-Thực thi:
-
-```bash
-python -m tests.test_pca
-```
-
-Kết quả:
-
-```text
-Shape cũ:
-(100,13)
-
-Shape mới:
-(100,5)
-```
-
----
-
-# Thí Nghiệm PCA
-
-Thực thi:
-
-```bash
+```powershell
 python -m experiments.pca_experiment
 ```
 
-Kết quả:
+| k | Phương sai tích lũy |
+|---:|---:|
+| 2 | 29,88% |
+| 5 | 52,03% |
+| 10 | 77,78% |
+| 12 | 85,25% |
+| 15 | 94,35% |
+| **16** | **96,61%** |
+| 18 | 100,00% |
+| 22 | 100,00% |
 
-```text
-k=2  : 36.71%
-k=3  : 46.30%
-k=4  : 54.90%
-k=5  : 62.59%
-k=6  : 69.47%
-k=7  : 75.98%
-k=8  : 81.80%
-k=9  : 86.80%
-k=10 : 91.08%
-k=11 : 94.42%
-k=12 : 97.45%
-k=13 :100.00%
-```
+**k = 16** là số thành phần đầu tiên đạt ít nhất 95% phương sai trong lần thí nghiệm được ghi nhận; đây **không mặc nhiên là k tối ưu về F1/Accuracy**.
 
-Kết luận:
+![Biểu đồ phương sai tích lũy](results/pca_cumulative_variance.png)
 
-```text
-Số Component đầu tiên đạt trên 95%
+## 8. Decision Tree tự viết
 
-Kết luận:
+- File: `models/decision_tree.py`.
+- Các thành phần: Gini Index, weighted Gini, best split, xây cây đệ quy, dự đoán nhãn.
+- Giới hạn độ sâu (`max_depth`) và số mẫu tối thiểu để chia (`min_samples_split`) nhằm kiểm soát độ phức tạp.
+- Có thể giải thích đường đi dự đoán và xuất luật `NẾU ... THÌ ...` từ các nút lá nếu các hàm này có trong phiên bản đang dùng.
+- Các ngưỡng của cây trên dữ liệu đã chuẩn hóa không phải ngưỡng lâm sàng gốc.
 
-Best k = 16
-
-Tỉ lệ phương sai giữ lại:
-
-96.61%
-Sau khi thực hiện One-Hot Encoding cho các thuộc tính phân loại,
-số chiều dữ liệu tăng từ 13 lên 22.
-
-PCA được sử dụng để giảm chiều dữ liệu trước khi huấn luyện
-Decision Tree.
-
-Số thành phần chính đầu tiên đạt trên 95% phương sai là:
-
-- k = 16
-- Variance giữ lại = 96.61%
-Biểu đồ kết quả:
-
-```text
-results/pca_cumulative_variance.png
-```
-## So Sánh Với Scikit-Learn
-
-Thực thi:
-
-```bash
-python -m tests.test_pca_khop_sklearn
-```
-Ket luan:
-```
-Variance Ratio của PCA tự viết và PCA của Scikit-Learn gần như giống nhau.
-sai so trung binh 9.159339953157541e-17
-Thuật toán PCA được hiện thực bằng NumPy và SVD cho kết quả tương đương PCA của thư viện Scikit-Learn.
-```
---- 
-```md # FastAPI Backend Swagger UI: ```text http://127.0.0.1:8000/docs
----
-```
-Cac API hien co
-```
-## API Dữ Liệu
-GET /du-lieu/thong-ke 
-GET /du-lieu/thong-ke-sau-xu-ly 
-GET /du-lieu/phan-bo-benh 
-## API PCA 
-GET /pca/best-k G
-ET /pca/k/{k} 
-## API Huấn Luyện
- GET /train/train 
- ## API Dự Đoán 
- POST /predict/predict
-```
----
-Hinh Anh PCA:
-```
-# Hình Ảnh Kết Quả
-
-Biểu đồ phương sai tích lũy:
-
-```text
-results/pca_cumulative_variance.png
-```
-
-
----
-
-# Decision Tree
-
-File:
-
-```text
-models/decision_tree.py
-```
-
-Thuật toán sử dụng:
-
-```text
-Gini Index
-```
-
-Các chức năng:
-
-- Tính Gini.
-- Tìm Best Split.
-- Xây dựng cây bằng đệ quy.
-- Dự đoán nhãn.
-
-Người thực hiện:
-
-```text
-Phạm Lương Minh Tiến
-```
-
----
-# Kết Quả Thực Nghiệm
-
-## So Sánh Các Mô Hình
-
-| Mô hình | Accuracy | F1 Score |
-|----------|----------|----------|
-| PCA + Decision Tree | 59.02% | 59.51% |
-| Logistic Regression | 57.38% | 55.27% |
-| Decision Tree tự viết | 50.82% | 48.56% |
-| Decision Tree sklearn | 49.18% | 47.23% |
-## Nhận Xét
-
-- Logistic Regression đạt kết quả cao nhất trên bộ dữ liệu Heart Disease.
-- Decision Tree tự viết hoạt động tốt và cho kết quả cạnh tranh với thư viện Scikit-Learn.
-- Sau khi áp dụng One-Hot Encoding cho các thuộc tính phân loại,
-- mô hình PCA + Decision Tree đạt hiệu quả cao nhất.
-- Kết quả cho thấy PCA giúp giảm chiều dữ liệu và cải thiện
-hiệu năng của Decision Tree trên bộ dữ liệu Heart Disease.
-- Việc giảm chiều bằng PCA làm giảm nhẹ Accuracy và F1 Score.
-
----
-
-# Cross Validation
-
-Thực thi:
-
-```bash
-python -m experiments.cross_validation
-
-# Baseline Model
-
-File:
-
-```text
-models/baseline.py
-```
-
-Mục tiêu:
-
-So sánh thuật toán tự viết với:
-
-- Logistic Regression
-- Decision Tree của Scikit-Learn
-
----
-
-# So Sánh Mô Hình
-
-File:
-
-```text
-experiments/compare_model.py
-```
-
-So sánh:
-
-1. Decision Tree
-2. PCA + Decision Tree
-3. Baseline Models
-
-Các chỉ số:
-
-- Accuracy
-- F1 Score
-- Confusion Matrix
-
----
-
-# Chạy Nhanh Toàn Bộ Dự Án
-
-Kiểm thử PCA:
-
-```bash
-python -m tests.test_pca
-```
-
-Thí nghiệm PCA:
-
-```bash
-python -m experiments.pca_experiment
-```
-
-Huấn luyện Decision Tree:
-
-```bash
+```powershell
+python -m tests.test_decision_tree
 python -m experiments.decision_tree_experiment
 ```
 
-So sánh mô hình:
+## 9. Baseline và thực nghiệm
 
-```bash
+Baseline trong `models/baseline.py` gồm:
+
+- DummyClassifier (đoán lớp phổ biến).
+- DecisionTreeClassifier của scikit-learn.
+- LogisticRegression của scikit-learn.
+
+`experiments/baseline_experiment.py` sử dụng RepeatedStratifiedKFold (5 fold × 10 lần lặp), GridSearchCV bên trong để chọn tham số, đánh giá Accuracy và Macro-F1 cho cả bài toán nhị phân và 5 nhãn. Pipeline baseline chứa bước điền khuyết, mã hóa và chuẩn hóa theo từng fold.
+
+```powershell
+python -m experiments.baseline_experiment
 python -m experiments.compare_model
+python -m experiments.cross_validation
 ```
 
-Chạy Web:
+Các tệp kết quả baseline (nếu đã chạy):
 
-```bash
-uvicorn app.main:app --reload
+- `results/baseline_diem.csv`
+- `results/baseline_tom_tat.csv`
+- `results/baseline_wilcoxon.csv`
+
+### Kết quả so sánh đã ghi nhận ở phiên bản One-Hot ban đầu
+
+| Mô hình | Accuracy | F1 Weighted |
+|---|---:|---:|
+| PCA + Decision Tree | 59,02% | 59,51% |
+| Logistic Regression | 57,38% | 55,27% |
+| Decision Tree tự viết | 50,82% | 48,56% |
+| Decision Tree scikit-learn | 49,18% | 47,23% |
+
+> Đây là **kết quả lịch sử** trước lần chỉnh pipeline để hạn chế Data Leakage, không phải khẳng định kết quả của commit hiện tại. Không trộn bảng này với kết quả tuning/hold-out mới hoặc kết quả 50 lượt CV baseline. Hãy chạy lại các script trên đúng commit chuẩn bị nộp để chốt bảng chính thức.
+
+### Kết quả tuning sau khi hạn chế Data Leakage (tham khảo nếu giữ nhánh này)
+
+| Mô hình | Cấu hình được chọn bằng CV trên Train | Accuracy Test | F1 Weighted Test |
+|---|---|---:|---:|
+| Decision Tree | `max_depth=6` | 47,54% | 47,38% |
+| PCA + Decision Tree | `k=10`, `max_depth=6` | 57,38% | 56,94% |
+
+Đây là kết quả trên **một tập Test cố định**, không phải trung bình 50 lần CV. Chỉ sử dụng làm kết quả chính thức nếu code và quy trình đánh giá tương ứng vẫn được giữ trong bản nộp.
+
+## 10. FastAPI
+
+| Phương thức | Endpoint | Chức năng |
+|---|---|---|
+| GET | `/du-lieu/thong-ke` | Thống kê dữ liệu gốc |
+| GET | `/du-lieu/thong-ke-sau-xu-ly` | Thống kê sau xử lý |
+| GET | `/du-lieu/phan-bo-benh` | Phân bố nhãn |
+| GET | `/du-lieu/mau` | Mẫu dữ liệu |
+| GET | `/pca/best-k` | k đầu tiên đạt ngưỡng phương sai |
+| GET | `/pca/k/{k}` | Phương sai giữ lại với k |
+| GET | `/train/train` | Huấn luyện cấu hình mặc định |
+| POST | `/train/train-config` | Huấn luyện với siêu tham số |
+| POST | `/predict/predict` | Dự đoán và giải thích đường đi cây |
+| GET | `/tree/hai-cay` | JSON cấu trúc hai cây |
+| GET | `/ket-qua` | Kết quả thực nghiệm cho Web |
+
+### Ví dụ dự đoán
+
+```json
+{
+  "age": 60,
+  "sex": 1,
+  "cp": 4,
+  "trestbps": 130,
+  "chol": 206,
+  "fbs": 0,
+  "restecg": 2,
+  "thalach": 132,
+  "exang": 1,
+  "oldpeak": 2.4,
+  "slope": 2,
+  "ca": 2,
+  "thal": 7
+}
 ```
 
----
+Phản hồi có `prediction`, `message` và (ở phiên bản API giải thích) `rules`. Nhãn trả về phụ thuộc mô hình đang chạy; không cố định theo ví dụ.
 
-# Quy Định Làm Việc Nhóm
+## 11. Giao diện Web: 6 màn hình
 
-Không chỉnh sửa các file sau nếu chưa trao đổi:
+1. **Tổng quan:** thống kê, phân bố nhãn, dữ liệu mẫu và quy trình.
+2. **Thử mô hình:** form 13 chỉ số, dự đoán và giải thích luật.
+3. **Huấn luyện:** chọn độ sâu, số mẫu tối thiểu, bật/tắt PCA; hiển thị Accuracy, F1 và ma trận nhầm lẫn.
+4. **Giảm chiều:** thanh trượt k, phương sai tích lũy, k đạt ngưỡng 95% và biểu đồ.
+5. **So sánh:** baseline nhị phân/5 mức, biểu đồ, bảng kết quả và xuất CSV.
+6. **Hai cây:** trực quan hóa cây trên đặc trưng đã mã hóa và cây sau PCA.
 
-```text
-data/tien_xu_ly.py
+Các kết quả phân loại chỉ có ý nghĩa nghiên cứu. Các nhãn 1–4 không phải giai đoạn bệnh tim theo tiêu chuẩn y khoa.
 
-models/giam_chieu.py
-```
+## 12. Kiểm thử trước khi nộp
 
-Mỗi thành viên chỉ làm ở phần được phân công.
+- [x] Cài thư viện và chạy `uvicorn` không lỗi.
+- [x] Chạy các bài kiểm thử PCA, Decision Tree.
+- [x] Xác nhận API dự đoán trả HTTP 200 và các trường JSON cần thiết.
+- [x] Xác nhận API huấn luyện với PCA bật/tắt trả ma trận nhầm lẫn.
+- [x] Kéo thanh trượt PCA và kiểm tra biểu đồ.
+- [x] Kiểm tra bảng so sánh, xuất CSV và hai cây.
+- [x] Chạy lại thí nghiệm trên đúng commit cuối và cập nhật các số liệu.
+- [x] Không commit `.venv`, bí mật cấu hình hay tệp tạm.
 
----
+## 13. Quy tắc làm việc nhóm và Git
 
-# Quy Tắc Git
+Trao đổi trước khi thay đổi `data/tien_xu_ly.py` hoặc `models/giam_chieu.py` vì nhiều module phụ thuộc vào chúng.
 
-Lấy code mới:
-
-```bash
+```powershell
+git status
 git pull
-```
-
-Đẩy code:
-
-```bash
 git add .
-
-git commit -m "message"
-
+git commit -m "docs: update DA03 README"
 git push
 ```
 
-Ví dụ:
+## 14. Tiến độ và hạn chế
 
-```bash
-git commit -m "feat: complete decision tree"
+- [x] Data Audit, EDA và tiền xử lý One-Hot.
+- [x] PCA và Decision Tree tự viết.
+- [x] Baseline và các thí nghiệm so sánh.
+- [x] FastAPI và 6 màn hình Web.
+- [x] Kiểm thử lại toàn bộ trên commit cuối cùng.
+- [x] Chốt số liệu báo cáo theo đúng phiên bản code.
+- [x] Hoàn thiện báo cáo và slide bảo vệ.
 
-git commit -m "fix: update pca experiment"
-
-git commit -m "docs: update readme"
-```
+**Hạn chế:** Dataset nhỏ, mất cân bằng lớp; mô hình 5 nhãn còn yếu ở các lớp ít mẫu. Nếu dùng pipeline điền khuyết trước khi chia dữ liệu, cần ghi rõ nguy cơ Data Leakage. Kết quả trên một lần chia Train/Test không đủ để khẳng định PCA luôn cải thiện hiệu năng.
 
 ---
 
-
-# Tiến Độ Hiện Tại
-
-- [x] Data Audit
-- [x] EDA
-- [x] Data Preprocessing
-- [x] One-Hot Encoding
-- [x] PCA bằng NumPy
-- [x] PCA Experiment
-- [x] Decision Tree bằng NumPy
-- [x] Baseline Models
-- [x] Compare Model
-- [x] Cross Validation
-- [x] FastAPI Backend
-- [x] API Dữ Liệu
-- [x] API PCA
-- [x] API Huấn Luyện
-- [x] API Dự Đoán
-- [ ] Frontend Web
-- [ ] Báo cáo cuối kỳ
+**Nhóm DA03 | Trái Tim Kể Chuyện**

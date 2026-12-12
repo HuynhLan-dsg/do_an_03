@@ -313,3 +313,125 @@ class DecisionTree:
             conditions +
             f"X[{feature}] > {threshold} VA "
         )
+        # Giai thich duong di cua mot mau qua cay
+    def get_all_rules(self, feature_names=None):
+        # """
+        # Xuat tat ca cac luat tu Decision Tree.
+
+        # Moi duong di tu node goc den node la
+        # tuong ung voi mot luat NEU ... THI ...
+        # """
+
+        if self.root is None:
+            raise ValueError(
+                "Can huan luyen Decision Tree truoc khi xuat luat."
+            )
+
+        rules = []
+
+        def traverse(node, conditions):
+
+            # Neu la node la
+            if node.value is not None:
+
+                prediction = int(node.value)
+
+                if prediction == 0:
+                    conclusion = "Khong co benh tim theo nhan du lieu"
+                else:
+                    conclusion = (
+                        f"Co benh tim theo mo hinh "
+                        f"(nhan {prediction})"
+                    )
+
+                rules.append({
+                    "conditions": conditions.copy(),
+                    "prediction": prediction,
+                    "conclusion": conclusion
+                })
+
+                return
+
+            # Lay ten thuoc tinh
+            if feature_names is not None:
+                feature = feature_names[node.feature]
+            else:
+                feature = f"X[{node.feature}]"
+
+            threshold = float(node.threshold)
+
+            # Nhanh trai
+            left_condition = (
+                f"{feature} <= {threshold:.4f}"
+            )
+
+            traverse(
+                node.left,
+                conditions + [left_condition]
+            )
+
+            # Nhanh phai
+            right_condition = (
+                f"{feature} > {threshold:.4f}"
+            )
+
+            traverse(
+                node.right,
+                conditions + [right_condition]
+            )
+
+        traverse(self.root, [])
+
+        return rules
+    def explain_prediction(self, x, feature_names=None):
+
+        # Kiem tra cay da duoc huan luyen chua
+        if self.root is None:
+            raise ValueError(
+                "Decision Tree chua duoc huan luyen"
+            )
+
+        # Bat dau tu node goc
+        node = self.root
+
+        # Danh sach luu cac dieu kien
+        rules = []
+
+        # Lap den khi gap node la
+        while node.value is None:
+
+            feature = node.feature
+            threshold = node.threshold
+
+            # Lay ten thuoc tinh
+            if feature_names is not None:
+                feature_name = feature_names[feature]
+            else:
+                feature_name = f"X[{feature}]"
+
+            # Lay gia tri thuoc tinh cua benh nhan
+            value = x[feature]
+
+            # Kiem tra dieu kien chia nhanh
+            if value <= threshold:
+
+                rules.append(
+                    f"{feature_name} = {value:.4f} "
+                    f"<= {threshold:.4f} -> Trai"
+                )
+
+                node = node.left
+
+            else:
+
+                rules.append(
+                    f"{feature_name} = {value:.4f} "
+                    f"> {threshold:.4f} -> Phai"
+                )
+
+                node = node.right
+
+        return {
+            "prediction": int(node.value),
+            "rules": rules
+        }
