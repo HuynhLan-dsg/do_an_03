@@ -67,3 +67,37 @@ print(round(f1, 4))
 
 print("\nConfusion Matrix:")
 print(cm)
+
+# ==========================================
+# KIEM TRA DUONG DI DU DOAN CUA DECISION TREE
+# ==========================================
+
+from data.tien_xu_ly import load_processed_data
+
+# Lay ten 22 dac trung sau One-Hot
+df = load_processed_data()
+
+feature_names = df.drop(
+    "num",
+    axis=1
+).columns.tolist()
+
+# Lay benh nhan dau tien trong tap test
+sample = X_test[0]
+
+# Goi ham giai thich du doan
+explanation = tree.explain_prediction(
+    sample,
+    feature_names
+)
+
+print("\n========== GIAI THICH DU DOAN ==========")
+
+print("Nhan thuc te:", int(y_test.iloc[0]))
+
+print("Nhan du doan:", explanation["prediction"])
+
+print("\nDuong di qua cay:")
+
+for rule in explanation["rules"]:
+    print(rule)

@@ -117,7 +117,7 @@ do_an_DA03/
 ## 1. Clone Repository
 
 ```bash
-git clone <repository_url>
+git clone https://github.com/HuynhLan-dsg/do_an_03
 ```
 
 ## 2. Tạo Virtual Environment

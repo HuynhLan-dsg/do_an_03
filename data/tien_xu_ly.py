@@ -90,24 +90,28 @@ def save_processed_data():
     )
 
 
-def prepare_data():
+def prepare_data(return_preprocessor=False):
     """
-    Trả về:
-    X_train
-    X_test
-    y_train
-    y_test
+    Chuan bi du lieu cho Machine Learning.
+
+    Mac dinh tra ve:
+        X_train, X_test, y_train, y_test
+
+    Neu return_preprocessor=True:
+        Tra them scaler va feature_names.
     """
 
+    # 1. Lay du lieu da xu ly
     df = load_processed_data()
 
-    X = df.drop(
-        "num",
-        axis=1
-    )
-
+    # 2. Tach du lieu dau vao va nhan
+    X = df.drop("num", axis=1)
     y = df["num"]
 
+    # 3. Luu ten va thu tu cac dac trung
+    feature_names = X.columns.tolist()
+
+    # 4. Chia Train/Test
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
@@ -116,19 +120,30 @@ def prepare_data():
         stratify=y
     )
 
+    # 5. Tao bo chuan hoa
     scaler = StandardScaler()
 
-    X_train = scaler.fit_transform(
-        X_train
-    )
+    # Chi hoc mean va std tren tap train
+    X_train_scaled = scaler.fit_transform(X_train)
 
-    X_test = scaler.transform(
-        X_test
-    )
+    # Dung scaler da hoc cho tap test
+    X_test_scaled = scaler.transform(X_test)
 
+    # 6. Neu can them thong tin tien xu ly
+    if return_preprocessor:
+        return (
+            X_train_scaled,
+            X_test_scaled,
+            y_train,
+            y_test,
+            scaler,
+            feature_names
+        )
+
+    # 7. Giu nguyen ket qua cho cac file cu
     return (
-        X_train,
-        X_test,
+        X_train_scaled,
+        X_test_scaled,
         y_train,
         y_test
     )
@@ -190,5 +205,8 @@ if __name__ == "__main__":
     save_processed_data()
 df = load_processed_data()
 
-print(df.columns)
+print("\nDanh sach cot sau One-Hot:")
+print(df.columns.tolist())
+
+print("\nKich thuoc du lieu:")
 print(df.shape)

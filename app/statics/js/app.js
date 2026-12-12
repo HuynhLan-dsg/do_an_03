@@ -307,3 +307,711 @@ function taiCsv() {
 document.getElementById("chon-bai").addEventListener("change", ve5);
 document.getElementById("tai-csv").addEventListener("click", taiCsv);
 taiVung("so-sanh", () => goiApi("/ket-qua"), (vung, d) => { du5 = d; ve5(); });
+
+// ============================================
+// MAN HINH 2: THU MO HINH DU DOAN BENH TIM
+// ============================================
+
+// Lay form nhap thong tin benh nhan
+const formDuDoan = document.getElementById("form-du-doan");
+
+// Lay vung hien thi ket qua
+const ketQuaDuDoan = document.getElementById("ket-qua-du-doan");
+
+// Kiem tra cac phan tu co ton tai hay khong
+if (formDuDoan && ketQuaDuDoan) {
+
+    // Lang nghe su kien nhan nut Du doan
+    formDuDoan.addEventListener("submit", async function (event) {
+
+        // Ngan trinh duyet tai lai trang
+        event.preventDefault();
+
+        // Lay nut submit
+        const nutDuDoan = formDuDoan.querySelector(
+            'button[type="submit"]'
+        );
+
+        // Lay toan bo gia tri trong form
+        const formData = new FormData(formDuDoan);
+
+        // Tao object chua thong tin benh nhan
+        const data = {};
+
+        // Chuyen du lieu tu form sang JSON
+        for (const [key, value] of formData.entries()) {
+
+            data[key] = Number(value);
+
+        }
+
+        // Vo hieu hoa nut trong luc du doan
+        nutDuDoan.disabled = true;
+
+        // Thong bao trang thai
+        ketQuaDuDoan.textContent = "Đang dự đoán...";
+
+        try {
+
+            // Gui du lieu den FastAPI
+            const response = await fetch("/predict/predict", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+
+            });
+
+            // Kiem tra loi API
+            if (!response.ok) {
+
+                throw new Error(
+                    "API trả về lỗi " + response.status
+                );
+
+            }
+
+            // Nhan ket qua JSON
+            const result = await response.json();
+
+            // Hien thi ket qua
+            ketQuaDuDoan.textContent =
+                "Nhãn dự đoán: " + result.prediction +
+                " | " + result.message;
+
+        } catch (error) {
+
+            ketQuaDuDoan.textContent =
+                "Không thể dự đoán: " + error.message;
+
+        } finally {
+
+            // Cho phep nhan nut lai
+            nutDuDoan.disabled = false;
+
+        }
+
+    });
+
+}
+
+// ==========================================
+// MAN HINH 3: HUAN LUYEN DECISION TREE
+// ==========================================
+
+const formHuanLuyen = document.getElementById("form-huan-luyen");
+const ketQuaHuanLuyen = document.getElementById("ket-qua-huan-luyen");
+
+const chonPCA = document.getElementById("train-pca");
+const nhomK = document.getElementById("train-k-group");
+
+if (formHuanLuyen && ketQuaHuanLuyen) {
+
+    function capNhatPCA() {
+        nhomK.style.display =
+            chonPCA.value === "true" ? "block" : "none";
+    }
+
+    chonPCA.addEventListener("change", capNhatPCA);
+
+    capNhatPCA();
+
+    formHuanLuyen.addEventListener("submit", async function (event) {
+
+        // Ngan form gui GET ve trang chu
+        event.preventDefault();
+
+        const nut = formHuanLuyen.querySelector(
+            'button[type="submit"]'
+        );
+
+        const data = {
+            max_depth: Number(
+                document.getElementById("train-depth").value
+            ),
+
+            min_samples_split: Number(
+                document.getElementById("train-min-split").value
+            ),
+
+            use_pca: chonPCA.value === "true",
+
+            n_components: Number(
+                document.getElementById("train-k").value
+            )
+        };
+
+        nut.disabled = true;
+
+        ketQuaHuanLuyen.textContent =
+            "Đang huấn luyện mô hình...";
+
+        try {
+
+            const response = await fetch("/train/train-config", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    "API trả về lỗi " + response.status
+                );
+            }
+
+            const result = await response.json();
+
+            ketQuaHuanLuyen.innerHTML = "";
+
+            // Hien thi Accuracy va F1
+            const metrics = document.createElement("div");
+            metrics.className = "train-metrics";
+
+            const accuracy = document.createElement("div");
+            accuracy.className = "train-metric";
+            accuracy.innerHTML =
+                `<strong>${(result.accuracy * 100).toFixed(2)}%</strong>
+                 <span>Accuracy</span>`;
+
+            const f1 = document.createElement("div");
+            f1.className = "train-metric";
+            f1.innerHTML =
+                `<strong>${(result.f1_score * 100).toFixed(2)}%</strong>
+                 <span>F1 Score</span>`;
+
+            metrics.appendChild(accuracy);
+            metrics.appendChild(f1);
+
+            ketQuaHuanLuyen.appendChild(metrics);
+
+            // Hien thi so dac trung
+            const info = document.createElement("p");
+
+            info.textContent =
+                "Số đặc trưng: " +
+                result.original_features +
+                " → " +
+                result.features_after_pca;
+
+            ketQuaHuanLuyen.appendChild(info);
+
+            // Hien thi Confusion Matrix
+            const title = document.createElement("h4");
+            title.textContent = "Ma trận nhầm lẫn";
+
+            ketQuaHuanLuyen.appendChild(title);
+
+            const table = document.createElement("table");
+            table.className = "train-matrix";
+
+            result.confusion_matrix.forEach((row) => {
+
+                const tr = document.createElement("tr");
+
+                row.forEach((value) => {
+
+                    const td = document.createElement("td");
+                    td.textContent = value;
+
+                    tr.appendChild(td);
+
+                });
+
+                table.appendChild(tr);
+
+            });
+
+            ketQuaHuanLuyen.appendChild(table);
+
+        } catch (error) {
+
+            ketQuaHuanLuyen.textContent =
+                "Không thể huấn luyện: " + error.message;
+
+        } finally {
+
+            nut.disabled = false;
+
+        }
+
+    });
+
+}
+
+
+// ==========================================
+// MAN HINH 4: PCA
+// ==========================================
+
+const pcaSlider = document.getElementById("pca-slider");
+const pcaKValue = document.getElementById("pca-k-value");
+const pcaDimensions = document.getElementById("pca-dimensions");
+const pcaVariance = document.getElementById("pca-variance");
+const pcaProgressBar = document.getElementById("pca-progress-bar");
+const pcaMessage = document.getElementById("pca-message");
+
+const pcaBestK = document.getElementById("pca-best-k");
+const pcaBestVariance = document.getElementById("pca-best-variance");
+
+if (pcaSlider) {
+
+    let requestId = 0;
+
+    async function capNhatPCA() {
+
+        const k = Number(pcaSlider.value);
+
+        pcaKValue.textContent = k;
+        pcaDimensions.textContent = k;
+
+        pcaMessage.textContent = "Đang tính PCA...";
+
+        const currentRequest = ++requestId;
+
+        try {
+
+            const response = await fetch(`/pca/k/${k}`);
+
+            if (!response.ok) {
+                throw new Error(`API trả về lỗi ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            // Bo qua ket qua cu khi keo slider nhanh
+            if (currentRequest !== requestId) {
+                return;
+            }
+
+            const variance = Number(result.variance);
+
+            pcaVariance.textContent =
+                variance.toFixed(2) + "%";
+
+            pcaProgressBar.style.width =
+                Math.min(100, Math.max(0, variance)) + "%";
+
+            pcaMessage.textContent =
+                `PCA với k = ${k} giữ lại ${variance.toFixed(2)}% phương sai.`;
+
+        } catch (error) {
+
+            if (currentRequest !== requestId) {
+                return;
+            }
+
+            pcaVariance.textContent = "Lỗi";
+
+            pcaMessage.textContent =
+                "Không thể tải dữ liệu PCA: " + error.message;
+
+        }
+
+    }
+
+    pcaSlider.addEventListener("input", capNhatPCA);
+
+    // Tai ket qua ban dau
+    capNhatPCA();
+
+    // Lay Best K tu API
+    fetch("/pca/best-k")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("API trả về lỗi " + response.status);
+            }
+
+            return response.json();
+        })
+        .then(result => {
+
+            pcaBestK.textContent = result.best_k;
+
+            pcaBestVariance.textContent =
+                `Giữ lại ${Number(result.variance).toFixed(2)}% phương sai.`;
+
+        })
+        .catch(error => {
+
+            pcaBestK.textContent = "Không tải được";
+
+            pcaBestVariance.textContent = error.message;
+
+        });
+
+}
+// ==========================================
+// MAN HINH 4: BIEU DO PHUONG SAI TICH LUY
+// ==========================================
+
+async function veBieuDoPCA() {
+
+    const vung = document.getElementById("pca-chart");
+
+    if (!vung) return;
+
+    vung.textContent = "Đang tải biểu đồ PCA...";
+
+    try {
+
+        const data = [];
+
+        // Lay du lieu tu API PCA
+        for (let k = 2; k <= 22; k++) {
+
+            const response = await fetch(`/pca/k/${k}`);
+
+            if (!response.ok) {
+                throw new Error(
+                    `Không lấy được dữ liệu PCA tại k=${k}`
+                );
+            }
+
+            const result = await response.json();
+
+            data.push({
+                k: k,
+                variance: Number(result.variance)
+            });
+        }
+
+        // Kich thuoc SVG
+        const W = 700;
+        const H = 370;
+
+        const left = 70;
+        const right = 35;
+        const top = 35;
+        const bottom = 65;
+
+        const width = W - left - right;
+        const height = H - top - bottom;
+
+        const ns = "http://www.w3.org/2000/svg";
+
+        const svg = document.createElementNS(ns, "svg");
+
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.setAttribute("role", "img");
+        svg.setAttribute(
+            "aria-label",
+            "Biểu đồ phương sai tích lũy PCA"
+        );
+
+        // Ham tao phan tu SVG
+        function them(tag, attrs, text) {
+
+            const element = document.createElementNS(ns, tag);
+
+            for (const key in attrs) {
+                element.setAttribute(key, attrs[key]);
+            }
+
+            if (text !== undefined) {
+                element.textContent = text;
+            }
+
+            svg.appendChild(element);
+
+            return element;
+        }
+
+        // Ham chuyen k thanh toa do X
+        const x = k =>
+            left + ((k - 2) / 20) * width;
+
+        // Ham chuyen variance thanh toa do Y
+        const y = variance =>
+            top + height - (variance / 100) * height;
+
+        // Ve duong luoi va nhan truc Y
+        for (const value of [0, 25, 50, 75, 100]) {
+
+            them("line", {
+                x1: left,
+                y1: y(value),
+                x2: left + width,
+                y2: y(value),
+                stroke: "#e2e8f0"
+            });
+
+            them("text", {
+                x: left - 12,
+                y: y(value) + 4,
+                "text-anchor": "end",
+                "font-size": 12
+            }, `${value}%`);
+        }
+
+        // Ve truc toa do
+        them("line", {
+            x1: left,
+            y1: top,
+            x2: left,
+            y2: top + height,
+            stroke: "#475569",
+            "stroke-width": 1.5
+        });
+
+        them("line", {
+            x1: left,
+            y1: top + height,
+            x2: left + width,
+            y2: top + height,
+            stroke: "#475569",
+            "stroke-width": 1.5
+        });
+
+        // Duong nguong 95%
+        them("line", {
+            x1: left,
+            y1: y(95),
+            x2: left + width,
+            y2: y(95),
+            stroke: "#dc2626",
+            "stroke-width": 2,
+            "stroke-dasharray": "7 5"
+        });
+
+        them("text", {
+            x: left + width - 5,
+            y: y(95) - 9,
+            "text-anchor": "end",
+            fill: "#dc2626",
+            "font-size": 13
+        }, "Ngưỡng 95%");
+
+        // Ve duong PCA
+        const points = data.map(item =>
+            `${x(item.k)},${y(item.variance)}`
+        ).join(" ");
+
+        them("polyline", {
+            points: points,
+            fill: "none",
+            stroke: "#0b5cad",
+            "stroke-width": 3,
+            "stroke-linejoin": "round"
+        });
+
+        // Ve cac diem tren duong
+        data.forEach(item => {
+
+            const isBestK = item.k === 16;
+
+            them("circle", {
+                cx: x(item.k),
+                cy: y(item.variance),
+                r: isBestK ? 7 : 4,
+                fill: isBestK ? "#059669" : "#0b5cad",
+                stroke: isBestK ? "#ffffff" : "none",
+                "stroke-width": 2
+            });
+
+        });
+
+        // Danh dau Best K
+        const best = data.find(item => item.k === 16);
+
+        if (best) {
+
+            them("text", {
+                x: x(best.k),
+                y: y(best.variance) - 15,
+                "text-anchor": "middle",
+                fill: "#059669",
+                "font-size": 13,
+                "font-weight": "bold"
+            }, `Best K = 16 (${best.variance.toFixed(2)}%)`);
+        }
+
+        // Nhan truc X
+        [2, 5, 10, 15, 16, 20, 22].forEach(k => {
+
+            them("text", {
+                x: x(k),
+                y: top + height + 22,
+                "text-anchor": "middle",
+                "font-size": 12
+            }, String(k));
+        });
+
+        // Ten truc X
+        them("text", {
+            x: W / 2,
+            y: H - 12,
+            "text-anchor": "middle",
+            "font-size": 14
+        }, "Số thành phần chính (k)");
+
+        // Ten truc Y
+        them("text", {
+            transform: `translate(18 ${top + height / 2}) rotate(-90)`,
+            "text-anchor": "middle",
+            "font-size": 14
+        }, "Phương sai tích lũy (%)");
+
+        // Hien thi SVG
+        vung.innerHTML = "";
+        vung.appendChild(svg);
+
+    } catch (error) {
+
+        vung.textContent =
+            "Không thể tải biểu đồ PCA: " + error.message;
+
+    }
+}
+
+// Ve bieu do khi trang duoc tai
+if (document.getElementById("pca-chart")) {
+    veBieuDoPCA();
+}
+
+// ==========================================
+// MAN HINH 6: HAI CAY QUYET DINH
+// ==========================================
+
+// Tao mot nut cay
+function taoNodeTree(node) {
+
+    const container = document.createElement("div");
+
+    container.className = "tree-node-wrapper";
+
+    const box = document.createElement("div");
+
+    // Neu la node la
+    if (node.type === "leaf") {
+
+        box.className = "tree-node tree-leaf";
+
+        box.textContent =
+            "Dự đoán: " + node.prediction;
+
+        container.appendChild(box);
+
+        return container;
+    }
+
+    // Neu la node quyet dinh
+    box.className = "tree-node tree-decision";
+
+    box.textContent =
+        node.feature + " ≤ " +
+        Number(node.threshold).toFixed(4);
+
+    container.appendChild(box);
+
+    // Tao hai nhanh
+    const children = document.createElement("div");
+
+    children.className = "tree-children";
+
+    // Nhanh trai
+    const left = document.createElement("div");
+
+    left.className = "tree-branch";
+
+    const leftLabel = document.createElement("span");
+
+    leftLabel.className = "tree-branch-label";
+
+    leftLabel.textContent = "Đúng (≤)";
+
+    left.appendChild(leftLabel);
+
+    left.appendChild(
+        taoNodeTree(node.left)
+    );
+
+    // Nhanh phai
+    const right = document.createElement("div");
+
+    right.className = "tree-branch";
+
+    const rightLabel = document.createElement("span");
+
+    rightLabel.className = "tree-branch-label";
+
+    rightLabel.textContent = "Sai (>)";
+
+    right.appendChild(rightLabel);
+
+    right.appendChild(
+        taoNodeTree(node.right)
+    );
+
+    children.appendChild(left);
+
+    children.appendChild(right);
+
+    container.appendChild(children);
+
+    return container;
+}
+
+
+// Goi API va hien thi hai cay
+async function taiHaiCay() {
+
+    const original = document.getElementById("tree-original");
+
+    const pca = document.getElementById("tree-pca");
+
+    if (!original || !pca) return;
+
+    original.textContent = "Đang tải cây...";
+    pca.textContent = "Đang tải cây PCA...";
+
+    try {
+
+        const response = await fetch("/tree/hai-cay");
+
+        if (!response.ok) {
+            throw new Error(
+                "API trả về lỗi " + response.status
+            );
+        }
+
+        const data = await response.json();
+
+        original.innerHTML = "";
+        pca.innerHTML = "";
+
+        original.appendChild(
+            taoNodeTree(data.original)
+        );
+
+        pca.appendChild(
+            taoNodeTree(data.pca)
+        );
+
+    } catch (error) {
+
+        original.textContent =
+            "Không thể tải cây: " + error.message;
+
+        pca.textContent =
+            "Không thể tải cây PCA: " + error.message;
+
+    }
+
+}
+
+
+// Tai hai cay khi trang duoc mo
+if (document.getElementById("tree-original")) {
+    taiHaiCay();
+}
