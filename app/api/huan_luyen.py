@@ -1,20 +1,27 @@
 """
-Nguoi phu trach:
-Huynh Van Lan
+DA03 - Trai Tim Ke Chuyen
+
+API huan luyen Decision Tree tu viet bang NumPy.
 
 Chuc nang:
-- Huan luyen Decision Tree
-- Dieu chinh sieu tham so
-- Huan luyen voi PCA hoac khong PCA
-- Danh gia Accuracy, F1 Score, Confusion Matrix
+- Dieu chinh sieu tham so Decision Tree
+- Huan luyen co PCA hoac khong PCA
+- Danh gia Accuracy, F1 Weighted
+- Hien thi Confusion Matrix
+
+Tranh Data Leakage:
+- Preprocessor chi fit tren Train
+- StandardScaler chi fit tren Train
+- PCA chi fit tren Train
+- Test chi duoc transform
+
+Luu y:
+API nay phuc vu demo tuong tac.
+Khong dung ket qua Test de chon sieu tham so.
 """
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-
-from data.tien_xu_ly import prepare_data
-from models.decision_tree import DecisionTree
-from models.giam_chieu import PCA
 
 from sklearn.metrics import (
     accuracy_score,
@@ -22,18 +29,26 @@ from sklearn.metrics import (
     confusion_matrix
 )
 
+from data.tien_xu_ly import prepare_data
+from models.decision_tree import DecisionTree
+from models.giam_chieu import PCA
+
+
+# ==========================================
+# 1. KHOI TAO ROUTER
+# ==========================================
 
 router = APIRouter()
 
 
 # ==========================================
-# 1. SCHEMA NHAN THAM SO HUAN LUYEN
+# 2. SCHEMA NHAN THAM SO
 # ==========================================
 
 class TrainInput(BaseModel):
 
     max_depth: int = Field(
-        default=5,
+        default=6,
         ge=1,
         le=20
     )
@@ -54,52 +69,79 @@ class TrainInput(BaseModel):
 
 
 # ==========================================
-# 2. HAM HUAN LUYEN DUNG CHUNG
+# 3. HAM HUAN LUYEN DUNG CHUNG
 # ==========================================
 
 def run_training(config: TrainInput):
+    """
+    Huan luyen Decision Tree theo cau hinh.
 
-    # Lay du lieu da tien xu ly
+    Du lieu Test khong tham gia fit
+    preprocessor, scaler hoac PCA.
+    """
+
+    # --------------------------------------
+    # BUOC 1: LAY DU LIEU
+    # --------------------------------------
+
     X_train, X_test, y_train, y_test = prepare_data()
 
-    # Luu so dac trung ban dau
     original_features = X_train.shape[1]
 
-    # Neu nguoi dung chon PCA
+    # --------------------------------------
+    # BUOC 2: GIAM CHIEU NEU CO PCA
+    # --------------------------------------
+
     if config.use_pca:
+
+        if config.n_components > original_features:
+            raise ValueError(
+                "So thanh phan PCA vuot qua so dac trung."
+            )
 
         pca = PCA(
             n_components=config.n_components
         )
 
-        # Fit PCA tren tap train
+        # Chi fit PCA tren Train
         X_train = pca.fit_transform(X_train)
 
-        # Chi transform tap test
+        # Test chi transform
         X_test = pca.transform(X_test)
 
-    # Tao Decision Tree
+    # --------------------------------------
+    # BUOC 3: TAO DECISION TREE
+    # --------------------------------------
+
     tree = DecisionTree(
         max_depth=config.max_depth,
         min_samples_split=config.min_samples_split
     )
 
-    # Huan luyen
+    # --------------------------------------
+    # BUOC 4: HUAN LUYEN
+    # --------------------------------------
+
     tree.fit(
         X_train,
         y_train.to_numpy()
     )
 
-    # Du doan
+    # --------------------------------------
+    # BUOC 5: DU DOAN
+    # --------------------------------------
+
     predictions = tree.predict(X_test)
 
-    # Tinh Accuracy
+    # --------------------------------------
+    # BUOC 6: DANH GIA
+    # --------------------------------------
+
     accuracy = accuracy_score(
         y_test,
         predictions
     )
 
-    # Tinh F1 Score
     f1 = f1_score(
         y_test,
         predictions,
@@ -107,14 +149,16 @@ def run_training(config: TrainInput):
         zero_division=0
     )
 
-    # Tinh Confusion Matrix
     cm = confusion_matrix(
         y_test,
         predictions,
         labels=[0, 1, 2, 3, 4]
     )
 
-    # Tra ve ket qua
+    # --------------------------------------
+    # BUOC 7: TRA KET QUA JSON
+    # --------------------------------------
+
     return {
         "message": "Huan luyen thanh cong",
 
@@ -129,9 +173,9 @@ def run_training(config: TrainInput):
             )
         },
 
-        "original_features": original_features,
+        "original_features": int(original_features),
 
-        "features_after_pca": X_train.shape[1],
+        "features_after_pca": int(X_train.shape[1]),
 
         "accuracy": round(float(accuracy), 4),
 
@@ -142,23 +186,24 @@ def run_training(config: TrainInput):
 
 
 # ==========================================
-# 3. API HUAN LUYEN CU
+# 4. API HUAN LUYEN MAC DINH
 # ==========================================
 
 @router.get("/train")
 def train_model():
 
     config = TrainInput(
-        max_depth=5,
+        max_depth=6,
         min_samples_split=2,
-        use_pca=False
+        use_pca=False,
+        n_components=16
     )
 
     return run_training(config)
 
 
 # ==========================================
-# 4. API HUAN LUYEN CO THAM SO
+# 5. API HUAN LUYEN CO THAM SO
 # ==========================================
 
 @router.post("/train-config")

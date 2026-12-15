@@ -404,151 +404,261 @@ if (formDuDoan && ketQuaDuDoan) {
 // ==========================================
 
 const formHuanLuyen = document.getElementById("form-huan-luyen");
-const ketQuaHuanLuyen = document.getElementById("ket-qua-huan-luyen");
+
+const ketQuaHuanLuyen = document.getElementById(
+    "ket-qua-huan-luyen"
+);
 
 const chonPCA = document.getElementById("train-pca");
+
 const nhomK = document.getElementById("train-k-group");
 
-if (formHuanLuyen && ketQuaHuanLuyen) {
 
-    function capNhatPCA() {
+if (formHuanLuyen && ketQuaHuanLuyen && chonPCA && nhomK) {
+
+    // Hien thi truong k khi bat PCA
+    function capNhatTruongPCA() {
+
         nhomK.style.display =
             chonPCA.value === "true" ? "block" : "none";
+
     }
 
-    chonPCA.addEventListener("change", capNhatPCA);
+    chonPCA.addEventListener(
+        "change",
+        capNhatTruongPCA
+    );
 
-    capNhatPCA();
+    capNhatTruongPCA();
 
-    formHuanLuyen.addEventListener("submit", async function (event) {
 
-        // Ngan form gui GET ve trang chu
-        event.preventDefault();
+    // Xu ly khi nhan nut huan luyen
+    formHuanLuyen.addEventListener(
+        "submit",
+        async function (event) {
 
-        const nut = formHuanLuyen.querySelector(
-            'button[type="submit"]'
-        );
+            event.preventDefault();
 
-        const data = {
-            max_depth: Number(
-                document.getElementById("train-depth").value
-            ),
+            const nut = formHuanLuyen.querySelector(
+                'button[type="submit"]'
+            );
 
-            min_samples_split: Number(
-                document.getElementById("train-min-split").value
-            ),
+            // Lay tham so tu HTML
+            const data = {
 
-            use_pca: chonPCA.value === "true",
+                max_depth: Number(
+                    document.getElementById("train-depth").value
+                ),
 
-            n_components: Number(
-                document.getElementById("train-k").value
-            )
-        };
+                min_samples_split: Number(
+                    document.getElementById("train-min-split").value
+                ),
 
-        nut.disabled = true;
+                use_pca: chonPCA.value === "true",
 
-        ketQuaHuanLuyen.textContent =
-            "Đang huấn luyện mô hình...";
+                n_components: Number(
+                    document.getElementById("train-k").value
+                )
 
-        try {
+            };
 
-            const response = await fetch("/train/train-config", {
+            nut.disabled = true;
 
-                method: "POST",
+            ketQuaHuanLuyen.textContent =
+                "Đang huấn luyện mô hình...";
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+            try {
 
-                body: JSON.stringify(data)
+                const response = await fetch(
+                    "/train/train-config",
+                    {
+                        method: "POST",
 
-            });
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
 
-            if (!response.ok) {
-                throw new Error(
-                    "API trả về lỗi " + response.status
+                        body: JSON.stringify(data)
+                    }
                 );
-            }
 
-            const result = await response.json();
+                if (!response.ok) {
 
-            ketQuaHuanLuyen.innerHTML = "";
+                    throw new Error(
+                        "API trả về lỗi " + response.status
+                    );
 
-            // Hien thi Accuracy va F1
-            const metrics = document.createElement("div");
-            metrics.className = "train-metrics";
+                }
 
-            const accuracy = document.createElement("div");
-            accuracy.className = "train-metric";
-            accuracy.innerHTML =
-                `<strong>${(result.accuracy * 100).toFixed(2)}%</strong>
-                 <span>Accuracy</span>`;
+                const result = await response.json();
 
-            const f1 = document.createElement("div");
-            f1.className = "train-metric";
-            f1.innerHTML =
-                `<strong>${(result.f1_score * 100).toFixed(2)}%</strong>
-                 <span>F1 Score</span>`;
+                ketQuaHuanLuyen.innerHTML = "";
 
-            metrics.appendChild(accuracy);
-            metrics.appendChild(f1);
 
-            ketQuaHuanLuyen.appendChild(metrics);
+                // ==================================
+                // HIEN THI CAU HINH
+                // ==================================
 
-            // Hien thi so dac trung
-            const info = document.createElement("p");
+                const configInfo = document.createElement("p");
 
-            info.textContent =
-                "Số đặc trưng: " +
-                result.original_features +
-                " → " +
-                result.features_after_pca;
+                configInfo.textContent =
+                    "Cấu hình: Depth = " +
+                    result.config.max_depth +
+                    " | Min Split = " +
+                    result.config.min_samples_split +
+                    " | PCA = " +
+                    (result.config.use_pca ? "Có" : "Không") +
+                    (
+                        result.config.use_pca
+                            ? " | k = " + result.config.n_components
+                            : ""
+                    );
 
-            ketQuaHuanLuyen.appendChild(info);
+                ketQuaHuanLuyen.appendChild(configInfo);
 
-            // Hien thi Confusion Matrix
-            const title = document.createElement("h4");
-            title.textContent = "Ma trận nhầm lẫn";
 
-            ketQuaHuanLuyen.appendChild(title);
+                // ==================================
+                // HIEN THI ACCURACY VA F1
+                // ==================================
 
-            const table = document.createElement("table");
-            table.className = "train-matrix";
+                const metrics = document.createElement("div");
 
-            result.confusion_matrix.forEach((row) => {
+                metrics.className = "train-metrics";
 
-                const tr = document.createElement("tr");
 
-                row.forEach((value) => {
+                const accuracy = document.createElement("div");
 
-                    const td = document.createElement("td");
-                    td.textContent = value;
+                accuracy.className = "train-metric";
 
-                    tr.appendChild(td);
+                accuracy.innerHTML = `
+                    <strong>
+                        ${(result.accuracy * 100).toFixed(2)}%
+                    </strong>
+                    <span>Accuracy</span>
+                `;
+
+
+                const f1 = document.createElement("div");
+
+                f1.className = "train-metric";
+
+                f1.innerHTML = `
+                    <strong>
+                        ${(result.f1_score * 100).toFixed(2)}%
+                    </strong>
+                    <span>F1 Weighted</span>
+                `;
+
+
+                metrics.appendChild(accuracy);
+
+                metrics.appendChild(f1);
+
+                ketQuaHuanLuyen.appendChild(metrics);
+
+
+                // ==================================
+                // SO DAC TRUNG
+                // ==================================
+
+                const info = document.createElement("p");
+
+                info.textContent =
+                    "Số đặc trưng: " +
+                    result.original_features +
+                    " → " +
+                    result.features_after_pca;
+
+                ketQuaHuanLuyen.appendChild(info);
+
+
+                // ==================================
+                // CONFUSION MATRIX
+                // ==================================
+
+                const title = document.createElement("h4");
+
+                title.textContent = "Ma trận nhầm lẫn";
+
+                ketQuaHuanLuyen.appendChild(title);
+
+
+                const table = document.createElement("table");
+
+                table.className = "train-matrix";
+
+
+                // Tieu de cot
+                const header = document.createElement("tr");
+
+                const corner = document.createElement("th");
+
+                corner.textContent = "Thực tế / Dự đoán";
+
+                header.appendChild(corner);
+
+                for (let i = 0; i < 5; i++) {
+
+                    const th = document.createElement("th");
+
+                    th.textContent = i;
+
+                    header.appendChild(th);
+
+                }
+
+                table.appendChild(header);
+
+
+                // Du lieu ma tran
+                result.confusion_matrix.forEach((row, i) => {
+
+                    const tr = document.createElement("tr");
+
+                    const th = document.createElement("th");
+
+                    th.textContent = i;
+
+                    tr.appendChild(th);
+
+                    row.forEach((value, j) => {
+
+                        const td = document.createElement("td");
+
+                        td.textContent = value;
+
+                        // Danh dau cac o du doan dung
+                        if (i === j) {
+                            td.style.backgroundColor = "#dcfce7";
+                            td.style.fontWeight = "700";
+                        }
+
+                        tr.appendChild(td);
+
+                    });
+
+                    table.appendChild(tr);
 
                 });
 
-                table.appendChild(tr);
+                ketQuaHuanLuyen.appendChild(table);
 
-            });
 
-            ketQuaHuanLuyen.appendChild(table);
+            } catch (error) {
 
-        } catch (error) {
+                ketQuaHuanLuyen.textContent =
+                    "Không thể huấn luyện: " + error.message;
 
-            ketQuaHuanLuyen.textContent =
-                "Không thể huấn luyện: " + error.message;
+            } finally {
 
-        } finally {
+                nut.disabled = false;
 
-            nut.disabled = false;
+            }
 
         }
-
-    });
+    );
 
 }
-
 
 // ==========================================
 // MAN HINH 4: PCA
