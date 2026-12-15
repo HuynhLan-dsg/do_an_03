@@ -1,51 +1,79 @@
 """
+DA03 - TRAI TIM KE CHUYEN
+
 Xuat tat ca luat Decision Tree
-ra file TXT de doc va bao cao.
+ra file TXT de doc va dua vao bao cao.
+
+Tranh Data Leakage:
+- Preprocessor chi fit tren Train
+- StandardScaler chi fit tren Train
+- Lay feature_names tu pipeline da fit
 """
 
 from pathlib import Path
 
-from data.tien_xu_ly import (
-    prepare_data,
-    load_processed_data
-)
-
+from data.tien_xu_ly import prepare_data
 from models.decision_tree import DecisionTree
 
 
-# 1. Lay du lieu
-X_train, X_test, y_train, y_test = prepare_data()
+# ==========================================
+# 1. LAY DU LIEU VA TEN DAC TRUNG
+# ==========================================
 
-# 2. Lay ten dac trung sau One-Hot
-df = load_processed_data()
+(
+    X_train,
+    X_test,
+    y_train,
+    y_test,
+    scaler,
+    feature_names
+) = prepare_data(return_preprocessor=True)
 
-feature_names = df.drop(
-    "num",
-    axis=1
-).columns.tolist()
 
-# 3. Huan luyen cay
+# ==========================================
+# 2. HUAN LUYEN DECISION TREE
+# ==========================================
+
 tree = DecisionTree(
-    max_depth=5
+    max_depth=6,
+    min_samples_split=2
 )
 
 tree.fit(
     X_train,
-    y_train.values
+    y_train.to_numpy()
 )
 
-# 4. Lay tat ca luat
+
+# ==========================================
+# 3. LAY TOAN BO LUAT
+# ==========================================
+
 rules = tree.get_all_rules(
     feature_names
 )
 
-# 5. Tao thu muc ket qua neu chua co
+
+# ==========================================
+# 4. TAO THU MUC KET QUA
+# ==========================================
+
 output_dir = Path("results")
-output_dir.mkdir(exist_ok=True)
 
-output_file = output_dir / "decision_tree_rules.txt"
+output_dir.mkdir(
+    parents=True,
+    exist_ok=True
+)
 
-# 6. Ghi file
+output_file = (
+    output_dir / "decision_tree_rules.txt"
+)
+
+
+# ==========================================
+# 5. GHI LUAT RA FILE TXT
+# ==========================================
+
 with open(
     output_file,
     "w",
@@ -56,12 +84,25 @@ with open(
     f.write("=" * 60 + "\n\n")
 
     f.write(
-        f"Tong so luat: {len(rules)}\n"
+        f"Max Depth: {tree.max_depth}\n"
+    )
+
+    f.write(
+        f"So dac trung: {len(feature_names)}\n"
+    )
+
+    f.write(
+        f"Tong so luat: {len(rules)}\n\n"
     )
 
     f.write(
         "Luu y: Cac nguong duoc tinh tren "
-        "du lieu da chuan hoa.\n\n"
+        "du lieu da chuan hoa.\n"
+    )
+
+    f.write(
+        "Day la luat phan loai cua mo hinh, "
+        "khong phai tieu chuan chan doan y khoa.\n\n"
     )
 
     for i, rule in enumerate(rules, start=1):
@@ -84,6 +125,20 @@ with open(
 
         f.write("-" * 60 + "\n")
 
-print(
-    f"Da xuat {len(rules)} luat vao: {output_file}"
-)
+
+# ==========================================
+# 6. THONG BAO KET QUA
+# ==========================================
+
+print("=" * 50)
+print("XUAT LUAT DECISION TREE")
+print("=" * 50)
+
+print("Max Depth:", tree.max_depth)
+
+print("So dac trung:", len(feature_names))
+
+print("Tong so luat:", len(rules))
+
+print("\nDa luu file:")
+print(output_file)
