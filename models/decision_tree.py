@@ -35,7 +35,7 @@ class DecisionTree:
 
     def __init__(
         self,
-        max_depth=5,
+        max_depth=6,
         min_samples_split=2
     ):
 

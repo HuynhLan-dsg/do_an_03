@@ -24,6 +24,8 @@ import matplotlib
 matplotlib.use("Agg")  # ve ra file, khong mo cua so
 import matplotlib.pyplot as plt
 import pandas as pd
+import matplotlib.pyplot as plt
+import pandas as pd
 
 KET_QUA = Path("results")
 HINH = KET_QUA / "hinh"
@@ -131,9 +133,97 @@ def bang_danh_doi(tt, qk):
     bang.to_csv(KET_QUA / "bang_danh_doi.csv", index=False, encoding="utf-8-sig")
     return bang
 
+def ve_phan_bo_nhan():
+    """
+    Ve bieu do phan bo 5 nhan benh tim (0-4).
+    Doc truc tiep du lieu goc Cleveland.
+    Khong huan luyen mo hinh.
+    """
 
+    duong_dan = Path("data/raw/processed.cleveland.data")
+
+    ten_cot = [
+        "age", "sex", "cp", "trestbps", "chol",
+        "fbs", "restecg", "thalach", "exang",
+        "oldpeak", "slope", "ca", "thal", "num"
+    ]
+
+    df = pd.read_csv(
+        duong_dan,
+        header=None,
+        names=ten_cot,
+        na_values="?"
+    )
+
+    # Dem so mau cua tung nhan 0-4
+    phan_bo = (
+        pd.to_numeric(df["num"], errors="coerce")
+        .value_counts()
+        .reindex(range(5), fill_value=0)
+        .sort_index()
+    )
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+
+    cot = ax.bar(
+        phan_bo.index.astype(str),
+        phan_bo.values,
+        color=["#2e86c1", "#48c9b0", "#f5b041",
+               "#af7ac5", "#ec7063"],
+        edgecolor="black",
+        linewidth=0.7
+    )
+
+    # Hien thi so mau tren moi cot
+    for thanh in cot:
+        chieu_cao = thanh.get_height()
+
+        ax.annotate(
+            f"{int(chieu_cao)}",
+            xy=(
+                thanh.get_x() + thanh.get_width() / 2,
+                chieu_cao
+            ),
+            xytext=(0, 5),
+            textcoords="offset points",
+            ha="center",
+            fontsize=11,
+            fontweight="bold"
+        )
+
+    ax.set_title(
+        "Phân bố nhãn bệnh tim trong bộ dữ liệu Cleveland",
+        fontsize=13,
+        fontweight="bold"
+    )
+
+    ax.set_xlabel("Nhãn bệnh (num)")
+    ax.set_ylabel("Số lượng mẫu")
+
+    ax.set_ylim(0, max(phan_bo.values) * 1.15)
+    ax.grid(axis="y", alpha=0.25)
+
+    duong_dan_hinh = HINH / "phan_bo_nhan.png"
+
+    fig.tight_layout()
+
+    fig.savefig(
+        duong_dan_hinh,
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    plt.close(fig)
+
+    print("Đã vẽ:", duong_dan_hinh)
+    print("Phân bố nhãn:")
+    print(phan_bo.to_string())
+
+    return duong_dan_hinh
 def main():
     HINH.mkdir(parents=True, exist_ok=True)
+    # Ve phan bo nhan phuc vu chuong 3
+    ve_phan_bo_nhan()
     tt = pd.read_csv(KET_QUA / "baseline_tom_tat.csv")
     qk = doc_quet_k()
     print("Đã vẽ:", ve_so_sanh_baseline(tt))
